@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trip Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="header-title">
+      <input id="tripName" class="trip-name-input" type="text" value="Untitled Trip" maxlength="60" aria-label="Trip name">
+      <span class="trip-sub" id="tripSub">Add dates to start planning</span>
+    </div>
+
+    <div class="header-controls">
+      <div class="date-field">
+        <label for="startDate">Start</label>
+        <input type="date" id="startDate">
+      </div>
+      <div class="date-field">
+        <label for="endDate">End</label>
+        <input type="date" id="endDate">
+      </div>
+      <button id="generateBtn" class="btn btn-primary">Generate days</button>
+    </div>
+
+    <div class="header-actions">
+      <button id="exportBtn" class="btn btn-ghost" title="Export as .ics calendar file">Export calendar</button>
+      <button id="clearBtn" class="btn btn-ghost btn-danger" title="Clear this trip">Clear trip</button>
+    </div>
+  </div>
+
+  <div class="route-strip" id="routeStrip" aria-hidden="true"></div>
+</header>
+
+<div class="layout">
+
+  <aside class="library" id="library">
+    <button id="newEventBtn" class="btn btn-add">
+      <span class="plus">+</span> New event
+    </button>
+    <div class="library-hint">Drag a card onto any day, or tap it to edit and assign a day.</div>
+    <div class="library-list" id="libraryList"></div>
+  </aside>
+
+  <main class="days" id="daysContainer">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-illustration" aria-hidden="true">
+        <svg viewBox="0 0 120 80" width="120" height="80">
+          <path d="M8 60 Q 30 20, 60 40 T 112 30" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 6"/>
+          <circle cx="8" cy="60" r="5" fill="var(--accent)"/>
+          <circle cx="112" cy="30" r="5" fill="var(--accent-2)"/>
+        </svg>
+      </div>
+      <h2>No days yet</h2>
+      <p>Pick a start and end date above, then hit <strong>Generate days</strong> to lay out your itinerary.</p>
+    </div>
+  </main>
+
+</div>
+
+<button id="newEventFab" class="fab" aria-label="New event">+</button>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-header">
+      <h2 id="modalTitle">New event</h2>
+      <button class="modal-close" id="modalClose" aria-label="Close">&times;</button>
+    </div>
+
+    <div class="modal-body">
+      <label class="field-label">Title <span class="req">*</span></label>
+      <input type="text" id="fTitle" class="field-input" placeholder="e.g. Redwood Forest" maxlength="80">
+
+      <label class="field-label">Icon</label>
+      <div class="emoji-picker" id="emojiPicker">
+        <button type="button" class="emoji-opt selected" data-emoji="📍">📍</button>
+        <button type="button" class="emoji-opt" data-emoji="🌲">🌲</button>
+        <button type="button" class="emoji-opt" data-emoji="⛳">⛳</button>
+        <button type="button" class="emoji-opt" data-emoji="☕">☕</button>
+        <button type="button" class="emoji-opt" data-emoji="🍷">🍷</button>
+        <button type="button" class="emoji-opt" data-emoji="🍽️">🍽️</button>
+        <button type="button" class="emoji-opt" data-emoji="🏨">🏨</button>
+        <button type="button" class="emoji-opt" data-emoji="🚗">🚗</button>
+        <button type="button" class="emoji-opt" data-emoji="🚶">🚶</button>
+        <button type="button" class="emoji-opt" data-emoji="📸">📸</button>
+        <button type="button" class="emoji-opt" data-emoji="🎟️">🎟️</button>
+        <button type="button" class="emoji-opt" data-emoji="⛰️">⛰️</button>
+      </div>
+
+      <div class="field-row">
+        <div class="field-col">
+          <label class="field-label">Location</label>
+          <input type="text" id="fLocation" class="field-input" placeholder="e.g. Warburton">
+        </div>
+        <div class="field-col">
+          <label class="field-label">Google Maps link</label>
+          <input type="url" id="fMaps" class="field-input" placeholder="https://maps.google.com/...">
+        </div>
+      </div>
+
+      <label class="field-label">Notes</label>
+      <textarea id="fNotes" class="field-input field-textarea" placeholder="Any details worth remembering"></textarea>
+
+      <div class="field-row">
+        <div class="field-col field-col-narrow">
+          <label class="field-label">Cost</label>
+          <div class="cost-input-wrap">
+            <span class="cost-prefix">$</span>
+            <input type="number" id="fCost" class="field-input cost-input" placeholder="0" min="0" step="0.01">
+          </div>
+        </div>
+        <div class="field-col">
+          <label class="field-label">Colour</label>
+          <div class="color-picker" id="colorPicker">
+            <button type="button" class="color-opt selected" data-color="blue" style="--sw:var(--tag-blue)"></button>
+            <button type="button" class="color-opt" data-color="green" style="--sw:var(--tag-green)"></button>
+            <button type="button" class="color-opt" data-color="orange" style="--sw:var(--tag-orange)"></button>
+            <button type="button" class="color-opt" data-color="purple" style="--sw:var(--tag-purple)"></button>
+            <button type="button" class="color-opt" data-color="grey" style="--sw:var(--tag-grey)"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field-col">
+          <label class="field-label">Day</label>
+          <select id="fDay" class="field-input"></select>
+        </div>
+        <div class="field-col">
+          <label class="field-label">Time of day</label>
+          <select id="fSlot" class="field-input">
+            <option value="Morning">Morning</option>
+            <option value="Afternoon">Afternoon</option>
+            <option value="Evening">Evening</option>
+            <option value="Night">Night</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button id="deleteBtn" class="btn btn-ghost btn-danger" style="display:none;">Delete</button>
+      <div class="modal-footer-right">
+        <button id="cancelBtn" class="btn btn-ghost">Cancel</button>
+        <button id="saveBtn" class="btn btn-primary">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
